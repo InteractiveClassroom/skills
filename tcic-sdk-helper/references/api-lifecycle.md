@@ -1,6 +1,6 @@
 <!--
   @generated from docs/.generated/sdk/groups/lifecycle.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 
@@ -9,9 +9,9 @@
 - [Constructor](#constructor)
 - [state](#state)
 - [instance](#instance)
+- [checkEnvironment()](#checkenvironment)
 - [destroy()](#destroy)
 - [init()](#init)
-- [isRtcSupported()](#isrtcsupported)
 - [joinClass()](#joinclass)
 - [leaveClass()](#leaveclass)
 - [off()](#off)
@@ -84,6 +84,46 @@ const currentStatus = classroom.state.classStatus$.get();
 
 ---
 
+### checkEnvironment()
+
+检测当前运行环境是否满足课堂正常运行的最低要求。
+
+综合检测以下关键能力（任一项不满足都会导致 `isSupported=false`）：
+1. **浏览器环境** / Browser environment — 排除 SSR / Node 等场景
+2. **安全上下文** / Secure context — HTTPS 或 localhost（getUserMedia 必需）
+3. **mediaDevices** — `navigator.mediaDevices.getUserMedia` 是否可用
+4. **WebRTC** — TRTC.isSupported()（或自定义 RTC 适配器的等价实现）
+
+建议在 `init()` 之后、`joinClass()` 之前调用，根据结果决定是否继续进房或在 UI 提示用户。
+
+与设备权限/可用性检查的边界：本方法只验证"环境/能力"，**不**触发摄像头/麦克风授权弹窗。
+设备列表与权限请使用 `getCameraList()` / `getMicrophoneList()`。
+
+**返回值**: `Promise<TResult<EnvironmentCheckResult>>`
+
+**示例**:
+
+```ts
+const env = await classroom.checkEnvironment();
+if (!env.ok) {
+  toast.error(env.message);
+  return;
+}
+if (!env.data.isSupported) {
+  if (env.data.reasons?.includes('InsecureContext')) {
+    toast.error('请使用 HTTPS 访问本页面');
+  } else if (env.data.reasons?.includes('WebRTCUnsupported')) {
+    toast.error('当前浏览器不支持音视频，请使用 Chrome 85+ 或 Edge 86+');
+  } else {
+    toast.error('当前环境不支持课堂运行');
+  }
+  return;
+}
+await classroom.joinClass({ classId, userId, token });
+```
+
+---
+
 ### destroy()
 
 销毁引擎实例，释放所有资源（TRTC / IM / Logger 等）。
@@ -112,25 +152,6 @@ if (!result.ok) {
   console.error('[init failed]', result.detail);
   showToast(result.message);
   return;
-}
-```
-
----
-
-### isRtcSupported()
-
-检测当前浏览器/环境是否支持 TRTC WebRTC。
-
-建议在进房前调用，若不支持则在 UI 层提示用户升级浏览器或切换设备。
-
-**返回值**: `Promise<TResult<{ detail?: unknown; isSupported: boolean; }>>`
-
-**示例**:
-
-```ts
-const result = await classroom.isRtcSupported();
-if (result.ok && !result.data.isSupported) {
-  toast.error('当前浏览器不支持音视频，请使用 Chrome 85+ 或 Edge 86+');
 }
 ```
 
@@ -188,7 +209,7 @@ await classroom.destroy(); // 通常在 leaveClass 之后调用 destroy
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | event | `E` | 事件名 |
-| listener? | `ClassroomEvents\[E\]` | 要移除的回调。不传则移除该事件的**所有**监听器。 |
+| listener? | `PublicClassroomEvents`\[`E`\] | 要移除的回调。不传则移除该事件的**所有**监听器。 |
 
 **返回值**: `void`
 
@@ -200,10 +221,14 @@ await classroom.destroy(); // 通常在 leaveClass 之后调用 destroy
 
 建议使用 `TEvent.XXX` 常量而非字符串字面量，可获得编译期类型安全和 IDE 自动补全。
 
+⚠️ 仅可订阅 PublicClassroomEvents 中的事件；
+SDK 内部模块通信事件（如 streamUpdate / imCmdMessage / 各类内部信号）已被屏蔽。
+业务层若需感知流列表，请订阅 `classroom.state` 中的 Signal 而非事件。
+
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | event | `E` | 事件名（推荐 TEvent.XXX） |
-| listener | `ClassroomEvents\[E\]` | 回调函数，参数类型由 ClassroomEvents 精确推导 |
+| listener | `PublicClassroomEvents`\[`E`\] | 回调函数，参数类型由 PublicClassroomEvents 精确推导 |
 
 **返回值**: `() => void`
 
@@ -235,7 +260,7 @@ classroom.on(TEvent.JOIN_PROGRESS_CHANGED, ({ progress }) => {
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | event | `E` | 事件名（推荐 TEvent.XXX） |
-| listener | `ClassroomEvents\[E\]` | 回调函数，触发一次后自动移除 |
+| listener | `PublicClassroomEvents`\[`E`\] | 回调函数，触发一次后自动移除 |
 
 **返回值**: `() => void`
 
@@ -260,7 +285,7 @@ classroom.once(TEvent.JOIN_CLASS, (classInfo) => {
 | event | `E` | 事件名 |
 | timeout? | `number` | 超时毫秒数（不传则永不超时）。超时后 Promise reject，需自行 catch。 |
 
-**返回值**: `Promise<Parameters<ClassroomEvents\[E\]>\[0\]>`
+**返回值**: `Promise<Parameters<PublicClassroomEvents\[E\]>\[0\]>`
 
 **示例**:
 

@@ -1,6 +1,6 @@
 <!--
   @generated from docs/.generated/sdk/groups/state.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 | Signal | 类型 | 说明 |
@@ -18,8 +18,7 @@
 | `cameraList$` | `ReadonlySignal`\<`TDeviceInfo`[]\> | 摄像头设备列表 |
 | `cameraPermission$` | `ReadonlySignal`\<`boolean`\> | 摄像头权限（true=可开摄像头） |
 | `chatPermission$` | `ReadonlySignal`\<`boolean`\> | 聊天权限（true=可发消息） |
-| `classDuration$` | `ReadonlySignal`\<`number`\> | 课堂已持续时长（秒，服务端时间校准后）。 |
-| `classDurationCalibrated$` | `ReadonlySignal`\<`number`\> | 服务端时间校准后的课堂已持续时长（秒），与 `classDuration$` 相同但命名更明确。 |
+| `classDuration$` | `ReadonlySignal`\<`number`\> | 课堂已持续时长（秒，服务端时间校准 + 本地 1s 递增）。 |
 | `classId$` | `ReadonlySignal`\<`number`\> | 当前课堂 ID |
 | `classInfo$` | `ReadonlySignal`\<`ClassInfo` \| `null`\> | 课堂完整信息（进房后有值，离房后为 null）。 |
 | `classInfoReady$` | `ReadonlySignal`\<`boolean`\> | 课堂信息是否已加载就绪 |
@@ -37,6 +36,8 @@
 | `globalNetworkStatus$` | `ReadonlySignal`\<`GlobalNetworkStatus`\> | 各模块网络状态聚合（TRTC |
 | `handUpList$` | `ReadonlySignal`\<`MemberInfo`[]\> | 举手列表（学生申请上台的队列，老师端使用）。 |
 | `handUpTips$` | `ReadonlySignal`\<`boolean`\> | 举手提示浮层是否显示（举手时触发，3 秒后自动隐藏）。 |
+| `hasNewerMessages$` | `ReadonlySignal`\<`boolean`\> | 是否处于"历史浏览"模式 / 仍有更新消息未追加到列表（向下分页锚点）。 |
+| `hasOlderMessages$` | `ReadonlySignal`\<`boolean`\> | 是否还有更早的历史消息可加载（向上分页锚点）。 |
 | `imAvailable$` | `ReadonlySignal`\<`boolean`\> | IM 是否已连接并可用 |
 | `inviteStageStatus$` | `ReadonlySignal`\<`"idle"` \| `"rejected"` \| `"inviting"` \| `"invited"` \| `"accepted"`\> | 教师端发起的邀请上台状态（inviteStage 流程）。 |
 | `joinedClass$` | `ReadonlySignal`\<`boolean`\> | 是否已成功进房（joinClass 完成后为 true，leaveClass 后重置为 false）。 |
@@ -62,6 +63,7 @@
 | `myHandUpStatus$` | `ReadonlySignal`\<`boolean`\> | 自己是否已举手 |
 | `networkQuality$` | `ReadonlySignal`\<`NetworkQuality`\> | 上下行网络质量（uplink/downlink，0-5，越小越好）。 |
 | `networkQualityLevel$` | `ReadonlySignal`\<`NetworkQualityLevel`\> | 综合网络质量等级（NetworkQualityLevel 枚举，0=未知, 1=极佳, 5=极差）。 |
+| `newerMessagesCount$` | `ReadonlySignal`\<`number`\> | 历史浏览模式期间被静默吸收的新消息数量（不含 Tips/被过滤消息）。 |
 | `oneToOneStudentVideoHidden$` | `ReadonlySignal`\<`boolean`\> | 1v1 课堂中学生视频是否被老师隐藏。 |
 | `packageFeatures$` | `ReadonlySignal`\<`PackageFeatureConfig`\> | 当前套餐功能配置（maxMembers / enableBeauty / enableSubtitle 等）。 |
 | `packageType$` | `ReadonlySignal`\<`PackageType`\> | 当前套餐类型（PackageType 枚举：0=Default...5=Enterprise）。 |
@@ -76,11 +78,10 @@
 | `sdkAppId$` | `ReadonlySignal`\<`number`\> |  |
 | `silenceMode$` | `ReadonlySignal`\<`SilenceMode`\> | 当前聊天禁言模式。 |
 | `speakerList$` | `ReadonlySignal`\<`TDeviceInfo`[]\> | 扬声器设备列表 |
-| `stageCount$` | `ReadonlySignal`\<`number`\> | 台上成员数量 |
-| `stageList$` | `ReadonlySignal`\<`MemberInfo`[]\> | 当前台上成员列表 |
+| `stageCount$` | `ReadonlySignal`\<`number`\> | 学生上台数量（不含老师/助教），用于配额计算（如最大连麦数限制）。 |
+| `stageList$` | `ReadonlySignal`\<`MemberInfo`[]\> | 台上全部成员列表（老师 + 助教 + 上台学生），按角色排序：老师 → 助教 → 学生。 |
 | `stageLoopEnabled$` | `ReadonlySignal`\<`boolean`\> | 循环上台是否开启 |
 | `stageStatus$` | `ReadonlySignal`\<`StageStatus`\> | 当前用户上台状态。 |
-| `streamList$` | `ReadonlySignal`\<`LiveStreamInfo`[]\> | 当前课堂快直播流列表（只读）。 |
 | `subCameraEnabled$` | `ReadonlySignal`\<`boolean`\> | 辅助摄像头（移动端第二路视频）是否已启用 |
 | `subtitleEnabled$` | `ReadonlySignal`\<`boolean`\> | 字幕转写功能是否开启 |
 | `subtitleTranscriptionUserIds$` | `ReadonlySignal`\<`string`[]\> | 正在进行字幕转写的用户 ID 列表。 |

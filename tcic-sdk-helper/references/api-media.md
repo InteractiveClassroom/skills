@@ -1,13 +1,36 @@
 <!--
   @generated from docs/.generated/sdk/groups/media.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
+
+## 目录
+
+- [networkLevel](#networklevel)
+- [bindRemoteView()](#bindremoteview)
+- [enableVolumeEvaluation()](#enablevolumeevaluation)
+- [muteAllRemoteAudio()](#muteallremoteaudio)
+- [muteRemoteAudio()](#muteremoteaudio)
+- [setAvatar()](#setavatar)
+- [setBeautyParam()](#setbeautyparam)
+- [setVirtualBackground()](#setvirtualbackground)
+- [startCamera()](#startcamera)
+- [startMicrophone()](#startmicrophone)
+- [startScreenShare()](#startscreenshare)
+- [stopCamera()](#stopcamera)
+- [stopMicrophone()](#stopmicrophone)
+- [stopScreenShare()](#stopscreenshare)
+- [unbindRemoteView()](#unbindremoteview)
+
+---
 ### networkLevel
 
 当前网络质量等级（实时读取，0-5，数值越小越好）。
 
-0 = 未知 / unknown, 1 = 极佳 / excellent, 5 = 极差 / very bad
+等同于 `state.networkQualityLevel$.get()` 的同步快捷读取。
+
+0 = 未知 / unknown, 1 = 极佳 / excellent, 2 = 良好 / good,
+3 = 一般 / fair, 4 = 较差 / poor, 5 = 极差 / bad
 
 ---
 
@@ -40,7 +63,15 @@ classroom.unbindRemoteView(screenBinding);
 
 ### enableVolumeEvaluation()
 
-开启/关闭本地音量回调，可用于驱动音量动画 UI。
+开启/关闭音频音量评估上报。
+
+进房成功后 SDK 会自动以 500ms 间隔开启一次；调用此方法可调整间隔或关闭。
+
+业务层若要驱动音量动画 UI，可订阅以下事件之一获取数据：
+- `TEvent.LOCAL_AUDIO_STATS` / `TEvent.REMOTE_AUDIO_STATS` — TRTC 推/拉流音频统计（含 audioLevel）
+- `TEvent.LIVE_VOLUME_UPDATE` — 大班课快直播拉流的音量回调（含 streamId / volume 0-100）
+- `TEvent.LOCAL_AUDIO_STATS` / `TEvent.REMOTE_AUDIO_STATS` — TRTC publish/subscribe audio stats (with audioLevel)
+- `TEvent.LIVE_VOLUME_UPDATE` — Live (大班课) stream volume callback (streamId / volume 0–100)
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -51,8 +82,21 @@ classroom.unbindRemoteView(screenBinding);
 **示例**:
 
 ```ts
-classroom.enableVolumeEvaluation(200); // 每 200ms 回调一次 / callback every 200ms
-classroom.on(TEvent.LOCAL_AUDIO_STATS, (stats) => updateVolumeBar(stats));
+// 调高上报频率到 200ms / Increase reporting frequency to 200ms
+classroom.enableVolumeEvaluation(200);
+
+// 订阅本地音频统计驱动音量条 / Drive volume bar with local audio stats
+classroom.on(TEvent.LOCAL_AUDIO_STATS, (stats) => {
+  updateLocalVolumeBar(stats.audioLevel ?? 0); // 0~100
+});
+
+// 大班课快直播音量 / Live stream volume in Big-class
+classroom.on(TEvent.LIVE_VOLUME_UPDATE, ({ streamId, volume }) => {
+  updateRemoteVolumeBar(streamId, volume);
+});
+
+// 关闭上报（如离开课堂前）/ Disable (e.g., before leaving class)
+classroom.enableVolumeEvaluation(0);
 ```
 
 ---
@@ -84,13 +128,26 @@ classroom.on(TEvent.LOCAL_AUDIO_STATS, (stats) => updateVolumeBar(stats));
 
 ### setAvatar()
 
-设置虚拟形象 webAR。
+设置虚拟形象（webAR 旗舰版能力）。
+
+仅旗舰版套餐支持（`isFeatureAvailable('enableAvatar') === true`）；
+调用后会替换本地视频流的画面为虚拟形象动作捕捉效果。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| params | [`TAvatarParam`](/sdk/types/TAvatarParam) | 虚拟形象参数 |
+| params | [`TAvatarParam`](/sdk/types/TAvatarParam) | 虚拟形象参数（模型 URL / 缩放 / 偏移等） |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+if (!classroom.isFeatureAvailable('enableAvatar')) {
+  toast.warn('当前套餐不支持虚拟形象');
+  return;
+}
+await classroom.setAvatar({ modelUrl: 'https://cdn/avatar.glb', scale: 1 });
+```
 
 ---
 
@@ -98,16 +155,30 @@ classroom.on(TEvent.LOCAL_AUDIO_STATS, (stats) => updateVolumeBar(stats));
 
 设置美颜参数。
 
+需要套餐支持（`isFeatureAvailable('enableBeauty') === true`）。
+
+所有参数取值范围 0~100，0 表示关闭该项；任意一项 > 0 时 `state.beautyEnabled$` 变为 true。
+
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| params | `Partial<TBeautyParam>` | 美颜参数（Partial，未指定字段默认 0） |
+| params | `Partial<TBeautyParam>` | `lift` 瘦脸、`eye` 大眼、`chin` 下巴 |
 
 **返回值**: `Promise<TResult<void>>`
 
 **示例**:
 
 ```ts
-await classroom.setBeautyParam({ whiten: 30, lift: 20, eye: 20 });
+// 一键开启自然美颜 / Apply natural beauty preset
+await classroom.setBeautyParam({ whiten: 30, smooth: 30, lift: 20, eye: 20 });
+
+// 关闭美颜（所有参数置 0）/ Disable beauty (set all to 0)
+await classroom.setBeautyParam({ whiten: 0, smooth: 0, ruddy: 0, lift: 0, eye: 0, chin: 0 });
+
+// 套餐校验 / Package check
+if (!classroom.isFeatureAvailable('enableBeauty')) {
+  toast.warn('当前套餐不支持美颜');
+  return;
+}
 ```
 
 ---
@@ -116,18 +187,28 @@ await classroom.setBeautyParam({ whiten: 30, lift: 20, eye: 20 });
 
 设置虚拟背景。
 
+需要套餐支持（与美颜共享 `enableBeauty` 开关）。在摄像头开启后调用立即生效；
+摄像头未开启时设置的参数会在下次 `startCamera()` 时自动应用。
+after the camera is on; if the camera is off, params are applied on the next `startCamera()`.
+
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| params | [`TVirtualBackgroundParam`](/sdk/types/TVirtualBackgroundParam) | 虚拟背景参数 |
+| params | [`TVirtualBackgroundParam`](/sdk/types/TVirtualBackgroundParam) | - `{ type: 'image', imageUrl }` 替换为指定图片 / replace with image (URL 必须同源或开启 CORS) |
 
 **返回值**: `Promise<TResult<void>>`
 
 **示例**:
 
 ```ts
-await classroom.setVirtualBackground({ type: 'blur' });
-await classroom.setVirtualBackground({ type: 'image', imageUrl: 'https://...' });
-await classroom.setVirtualBackground({ type: 'none' }); // 关闭 / disable
+await classroom.setVirtualBackground({ type: 'blur' });                              // 模糊背景 / blur
+await classroom.setVirtualBackground({ type: 'image', imageUrl: 'https://cdn/bg.jpg' }); // 图片替换 / image
+await classroom.setVirtualBackground({ type: 'none' });                              // 关闭 / disable
+
+// 套餐校验 / Package check
+if (!classroom.isFeatureAvailable('enableBeauty')) {
+  toast.warn('当前套餐不支持虚拟背景');
+  return;
+}
 ```
 
 ---

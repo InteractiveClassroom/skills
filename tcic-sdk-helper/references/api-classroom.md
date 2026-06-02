@@ -1,6 +1,6 @@
 <!--
   @generated from docs/.generated/sdk/groups/classroom.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 
@@ -131,6 +131,13 @@ if (result.ok) {
 
 **返回值**: `MemberInfo[]`
 
+**示例**:
+
+```ts
+const all = classroom.getAllPermissions();
+const onStage = all.filter((p) => p.stage);
+```
+
 ---
 
 ### getClassInfo()
@@ -139,9 +146,16 @@ if (result.ok) {
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| allTask? | `boolean` | true=同时拉取所有任务列表 / true=also fetch all tasks |
+| allTask? | `boolean` | true=同时拉取所有任务列表（成本较高，按需使用）/ true=also fetch all tasks (costly; use sparingly) |
 
 **返回值**: `Promise<TResult<ClassInfo>>`
+
+**示例**:
+
+```ts
+const result = await classroom.getClassInfo();
+if (result.ok) console.log('课堂名:', result.data.className);
+```
 
 ---
 
@@ -155,6 +169,13 @@ if (result.ok) {
 
 **返回值**: `Promise<TResult<GetTaskListResult>>`
 
+**示例**:
+
+```ts
+const r = await classroom.getTasks();
+if (r.ok) renderTaskPanel(r.data.list);
+```
+
 ---
 
 ### getTranslateConfig()
@@ -163,17 +184,31 @@ if (result.ok) {
 
 **返回值**: [`TranslateConfig`](/sdk/types/TranslateConfig)
 
+**示例**:
+
+```ts
+const cfg = classroom.getTranslateConfig();
+if (cfg.state === 1) console.log('当前自动翻译目标语言:', cfg.lang);
+```
+
 ---
 
 ### getUserPermission()
 
-获取指定用户的权限信息（来自本地 memberMap$ 缓存）。
+获取指定用户的权限信息（来自本地 `memberMap$` 缓存）。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | userId | `string` | 目标用户 ID |
 
 **返回值**: `MemberInfo | null`
+
+**示例**:
+
+```ts
+const perm = classroom.getUserPermission('student_001');
+if (perm?.stage) { /* 在台上 / on stage */ }
+```
 
 ---
 
@@ -214,11 +249,20 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 全体音频静音/解除静音（老师/助教权限），影响所有学生的麦克风开启权限。
 
+状态由 `state.muteAll$` 反映；学生端开麦逻辑请使用 `canOpenMic()` 综合判断。
+
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | mute | `boolean` | true=全体静音 / mute all, false=解除全体静音 / unmute all |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+await classroom.muteAudioAll(true);   // 全员禁麦 / mute all
+await classroom.muteAudioAll(false);  // 解除 / unmute
+```
 
 ---
 
@@ -226,11 +270,19 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 全体禁视频/解除禁视频（老师/助教权限），影响所有学生的摄像头开启权限。
 
+状态由 `state.muteVideoAll$` 反映；学生端开摄像头请使用 `canOpenCamera()` 综合判断。
+
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | mute | `boolean` | true=全体禁视频 / disable all video, false=解除 / re-enable |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+await classroom.muteVideoAll(true);  // 全员关摄像头 / disable all video
+```
 
 ---
 
@@ -244,6 +296,12 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 **返回值**: `Promise<TResult<void>>`
 
+**示例**:
+
+```ts
+await classroom.releaseResource('screen_share');
+```
+
 ---
 
 ### requireResource()
@@ -252,9 +310,16 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| name | `string` | 资源名称（如 'screen_share'、'mic'） |
+| name | `string` | 资源名称（如 `'screen_share'`、`'mic'`） |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+const r = await classroom.requireResource('screen_share');
+if (!r.ok) toast.warn('资源被占用');
+```
 
 ---
 
@@ -262,20 +327,29 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 撤回群聊消息（老师/助教权限，按 IM 消息序列号撤回）。
 
-与 `revokeMessage()` 的区别：此方法按 IM seq 撤回；`revokeMessage()` 按消息 ID 撤回自己的消息。
-`revokeMessage()` uses message ID and only revokes the caller's own messages.
+与 `revokeMessage()` 的区别：此方法按 IM seq 撤回**他人**消息（需老师/助教权限）；
+`revokeMessage()` 按消息 ID 撤回**自己**的消息。
+`revokeMessage()` uses message ID and only revokes the caller's **own** messages.
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| messageSeq | `number` | IM 消息序列号（Message.seq 字段） |
+| messageSeq | `number` | IM 消息序列号（`Message.seq` 字段） |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+await classroom.revokeClassMessage(message.seq);
+```
 
 ---
 
 ### setClassCustomData()
 
-设置课堂自定义数据（存储在服务端，所有端可通过 state.classCustomData$ 读取）。
+设置课堂自定义数据（存储在服务端，所有端可通过 `state.classInfo$.customData` 读取）。
+
+用于业务侧扩展课堂级别的自定义状态（如教学环节、当前课件 docId、临时配置等）。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -283,11 +357,19 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 **返回值**: `Promise<TResult<void>>`
 
+**示例**:
+
+```ts
+await classroom.setClassCustomData({ phase: 'lecture', currentDocId: 'doc_123' });
+```
+
 ---
 
 ### setEnableStage()
 
 开启/关闭举手连麦功能（老师/助教权限），关闭后学生无法举手申请上台。
+
+状态由 `state.enableStage$` 反映，并触发 `TEvent.ENABLE_STAGE_CHANGED`。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -295,17 +377,32 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 **返回值**: `Promise<TResult<void>>`
 
+**示例**:
+
+```ts
+await classroom.setEnableStage(false); // 关闭举手 / disable hand-raise
+```
+
 ---
 
 ### setLayout()
 
 切换课堂视图布局（老师/助教权限），所有端同步切换。
 
+切换结果由 `state.classLayout$` 推送，UIKit 层据此重新排版课堂主区域。
+
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| layout | [`ClassLayout`](/sdk/types/ClassLayout) | 布局类型 |
+| layout | [`ClassLayout`](/sdk/types/ClassLayout) | - `'right'` / `'left'` 视频在右/左 / video on right / left |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+await classroom.setLayout('doc');     // 课件优先 / doc-priority
+await classroom.setLayout('default'); // 还原默认 / restore default
+```
 
 ---
 
@@ -317,10 +414,27 @@ if (classroom.isFeatureAvailable('enableBeauty')) {
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| name | `string` | 资源名称标识 |
+| name | `string` | 资源名称标识（业务约定，如 `'screen_share'`） |
 | limit | `number` | 最大可同时持有的数量 |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+// 排他锁：屏幕共享同一时刻只允许 1 人 / Exclusive lock: only 1 screen-share at a time
+await classroom.setResourceLimit('screen_share', 1);
+// 学生端开启屏幕共享前先抢锁 / Acquire lock before sharing
+const r = await classroom.requireResource('screen_share');
+if (r.ok) {
+  await classroom.startScreenShare();
+} else {
+  toast.warn('已有他人在共享屏幕');
+}
+// 停止共享时释放锁 / Release on stop
+await classroom.stopScreenShare();
+await classroom.releaseResource('screen_share');
+```
 
 ---
 
@@ -349,14 +463,26 @@ await classroom.setSilenceMode('privateOnly');
 
 ### setTranslate()
 
-开启/关闭 IM 消息自动翻译功能，开启后收到的消息会自动附带目标语言的翻译结果。
+开启/关闭 IM 消息自动翻译功能。
+
+开启后收到的群聊消息会自动附带目标语言的翻译结果（通过 `Message.translation` 字段）。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | state | `0 \| 1` | 0=关闭自动翻译 / disable, 1=开启自动翻译 / enable |
-| lang | `string` | 目标语言代码（如 'zh'、'en'、'ja'） |
+| lang | `string` | 目标语言代码（如 `'zh'`、`'en'`、`'ja'`） |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+// 把所有消息自动翻译成英文 / Auto-translate all messages to English
+await classroom.setTranslate(1, 'en');
+
+// 关闭自动翻译 / Disable
+await classroom.setTranslate(0, 'en');
+```
 
 ---
 
@@ -384,9 +510,15 @@ if (result.ok) {
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
-| taskId | `string` | 任务 ID |
+| taskId | `string` | 任务 ID（来自 `updateTask` 返回） |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+await classroom.stopTask('task_001');
+```
 
 ---
 
@@ -400,11 +532,19 @@ if (result.ok) {
 
 **返回值**: `Promise<TResult<void>>`
 
+**示例**:
+
+```ts
+await classroom.submitClassRate({ score: 5, content: '老师讲得很好' });
+```
+
 ---
 
 ### translate()
 
 手动翻译单条 IM 消息（用于未开启自动翻译时，用户点击某条消息进行即时翻译）。
+
+翻译结果通过消息更新事件推送到接收端，写入 `Message.translation` 字段。
 
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -414,6 +554,13 @@ if (result.ok) {
 | lang | `string` | 目标语言代码 |
 
 **返回值**: `Promise<TResult<void>>`
+
+**示例**:
+
+```ts
+// 用户点击某条消息的"翻译"按钮 / User clicks "translate" on a message
+await classroom.translate(msg.from, msg.seq, msg.text, 'zh');
+```
 
 ---
 
@@ -428,5 +575,15 @@ if (result.ok) {
 | param | [`UpdateTaskParam`](/sdk/types/UpdateTaskParam) | 任务参数（类型、内容、配置等） |
 
 **返回值**: `Promise<TResult<TaskInfo>>`
+
+**示例**:
+
+```ts
+const result = await classroom.updateTask({
+  taskType: 1,                     // 任务类型（业务约定）/ task type (business-defined)
+  content: { question: '1+1=?' },  // 自定义内容 / custom content
+});
+if (result.ok) console.log('taskId:', result.data.taskId);
+```
 
 ---

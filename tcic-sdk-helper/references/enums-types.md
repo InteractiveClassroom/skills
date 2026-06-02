@@ -1,6 +1,6 @@
 <!--
   @generated from docs/.generated/sdk/groups/enums-types.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 ## 枚举
@@ -57,6 +57,7 @@
 | [`CustomMessageContent`](/sdk/types/CustomMessageContent) | 自定义消息内容（Message.type === 'custom' 时用 JSON.parse(content) 获取） |
 | [`DeviceInfo`](/sdk/types/DeviceInfo) | 设备信息。 |
 | [`DocUploadProgressPayload`](/sdk/types/DocUploadProgressPayload) | 上传进度事件 payload（DOC_UPLOAD_PROGRESS） |
+| [`EnvironmentCheckResult`](/sdk/types/EnvironmentCheckResult) | 环境检测结果。 |
 | [`FileMessageContent`](/sdk/types/FileMessageContent) | 文件消息内容（Message.type === 'file' 时用 JSON.parse(content) 获取） |
 | [`GetCoursewareListParam`](/sdk/types/GetCoursewareListParam) | 获取课件列表参数 |
 | [`GetCoursewareListResult`](/sdk/types/GetCoursewareListResult) | 获取课件列表结果 |
@@ -115,7 +116,7 @@
 
 | 类型名 | 说明 |
 |--------|------|
-| [`ClassLayout`](/sdk/types/ClassLayout) | 课堂布局类型。 |
+| [`ClassLayout`](/sdk/types/ClassLayout) | 课堂布局类型（后端值，通过 setLayout API 同步全端）。 |
 | [`ClassroomEventPayload`](/sdk/types/ClassroomEventPayload) | 提取某个事件回调的 payload 类型。 |
 | [`ClassStatus`](/sdk/types/ClassStatus) | 课堂状态。 |
 | [`Listener`](/sdk/types/Listener) | 信号订阅回调函数类型。 |

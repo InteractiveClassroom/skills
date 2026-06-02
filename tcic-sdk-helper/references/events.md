@@ -1,6 +1,6 @@
 <!--
   @generated from docs/.generated/sdk/groups/events.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 ## 课堂生命周期
@@ -15,7 +15,6 @@
 | `TEvent.CLASS_START` | `classStart` | 课堂开始（startClass 成功后所有端收到） |
 | `TEvent.CLASS_END` | `classEnd` | 课堂结束（endClass 成功后所有端收到） |
 | `TEvent.KICK_OUT` | `kickOut` | 被踢出课堂（payload 含原因和本地化消息） |
-| `TEvent.CLASS_INFO_CHANGE_REQUESTED` | `classInfoChangeRequested` | 课堂信息变更请求（需要本地确认的课堂配置变更） |
 | `TEvent.CLASS_INFO_UPDATED` | `classInfoUpdated` | 课堂信息已更新（classInfo$ 同步完成后触发） |
 | `TEvent.CLASS_TASK_CHANGE` | `classTaskChange` | 课堂任务列表变更（白板任务 ClassTask 列表变化） |
 | `TEvent.TASK_UPDATED` | `taskUpdated` | 单个业务任务更新（防乱序处理后触发，携带完整 TaskInfo） |
@@ -30,7 +29,6 @@
 | `TEvent.MEMBER_LEAVE` | `memberLeave` | 成员离开课堂（包含完整 MemberInfo） |
 | `TEvent.MEMBER_STAGE_UP` | `memberStageUp` | 成员上台（stage=true，包含完整 MemberInfo） |
 | `TEvent.MEMBER_STAGE_DOWN` | `memberStageDown` | 成员下台（stage=false，包含完整 MemberInfo） |
-| `TEvent.MEMBER_DEVICE_CHANGE` | `memberDeviceChange` | 成员设备状态变更（change_member_stream 信令驱动，通知 MediaRenderer 刷新渲染）。 |
 | `TEvent.SELF_ONLINE` | `selfOnline` | 自己上线（成员列表确认当前用户在线） |
 | `TEvent.SELF_OFFLINE` | `selfOffline` | 自己掉线/断线（可能触发重连流程） |
 
@@ -79,8 +77,6 @@
 | `TEvent.IM_DISCONNECTED` | `imDisconnected` | IM 断开（正在重连或无法重连） |
 | `TEvent.IM_KICKED` | `imKicked` | IM 账号在其他端登录，本端被踢出 |
 | `TEvent.IM_SIG_EXPIRED` | `imSigExpired` | IM 签名过期（需重新获取 sig 后重新进房） |
-| `TEvent.IM_CMD_MESSAGE` | `imCmdMessage` | 信令群指令消息（来自 cmdGroup，gzip 解压后，内部模块消费） |
-| `TEvent.IM_C2C_ADMIN_MSG` | `imC2CAdminMsg` | 后端 C2C saasadmin 下发控制指令（内部模块消费） |
 
 ## 白板事件
 
@@ -130,7 +126,6 @@
 | 常量 | 事件值 | 说明 |
 |------|--------|------|
 | `TEvent.SUBTITLE_UPDATE` | `subtitleUpdate` | 收到实时字幕数据（来自 TRTC 自定义消息或云端 ASR）。 |
-| `TEvent.RTC_CUSTOM_MSG` | `rtcCustomMsg` | TRTC 自定义消息中继（RtcModule → SubtitleModule，内部事件） |
 
 ## 水印
 
@@ -195,20 +190,6 @@
 | `TEvent.AV_ADD` | `avAdd` | 新增 AV 权限条目（成员新上台或获得新权限） |
 | `TEvent.AV_UPDATE` | `avUpdate` | AV 权限条目更新（stage/camera/mic/screen 等字段变化） |
 | `TEvent.AV_REMOVE` | `avRemove` | AV 权限条目移除（成员下台） |
-| `TEvent.ADJUST_HEARTBEAT` | `adjustHeartbeat` | @internal 请求调整心跳间隔（MemberModule → RoomModule） |
-| `TEvent.RESTORE_HEARTBEAT` | `restoreHeartbeat` | @internal 请求恢复默认心跳间隔 |
-| `TEvent.BURST_HEARTBEAT` | `burstHeartbeat` | Burst heartbeat (PermissionModule self-offline → RoomModule) |
-| `TEvent.CONFIRM_ACTION` | `confirmAction` | @internal 需要用户确认的操作（如邀请上台弹框） |
-| `TEvent.SILENCE_USER` | `silenceUser` | User silenced/unsilenced (MemberModule → ImModule; triggers silenceUserOnMsgList) (internal) |
-| `TEvent.HEARTBEAT_TASK_SEQ` | `heartbeatTaskSeq` | @internal 心跳驱动的任务序列号同步（RoomModule → ClassModule） |
-| `TEvent.HEARTBEAT_PERMISSION_SEQ` | `heartbeatPermissionSeq` | @internal 心跳驱动的权限序列号同步（RoomModule → PermissionModule） |
-| `TEvent.PERMISSION_REVOKED` | `permissionRevoked` | Permission revoked (PermissionModule → RtcModule; triggers device stop) (internal) |
-| `TEvent.MUTE_ALL_CHANGED` | `muteAllChanged` | All-mute changed (ClassModule → RtcModule; stops local mic on mute) (internal) |
-| `TEvent.MUTE_VIDEO_ALL_CHANGED` | `muteVideoAllChanged` | All-video-mute changed (ClassModule → RtcModule; stops local camera on mute) (internal) |
-| `TEvent.KICKOUT_CMD` | `kickoutCmd` | @internal kickOut 信令指令（CommandModule → KickOutHandler） |
-| `TEvent.KICKOUT_FOREVER_CMD` | `kickoutForeverCmd` | @internal kickOutForever 信令指令（CommandModule → KickOutHandler） |
-| `TEvent.PERMISSION_SYNC` | `permissionSync` | @internal 权限列表同步（CommandModule → PermissionModule） |
-| `TEvent.SET_MUSIC_VOLUME` | `setMusicVolume` | @internal 设置背景音乐音量（MediaPlayModule → RtcModule） |
 
 ## 移动端事件
 
@@ -244,7 +225,6 @@
 
 | 常量 | 事件值 | 说明 |
 |------|--------|------|
-| `TEvent.STREAM_UPDATE` | `streamUpdate` | 流列表更新（RoomModule 进房时 + CommandModule change_member_stream 信令驱动）。 |
 | `TEvent.AUTOPLAY_FAILED` | `autoplayFailed` | 浏览器自动播放策略阻止了视频播放（TCPlayer blocked 事件触发）。 |
 | `TEvent.AUTOPLAY_CONFIRM` | `autoplayConfirm` | 用户已点击确认播放，所有被阻播放器已恢复（可隐藏"点击播放"提示）。 |
 | `TEvent.LIVE_VOLUME_UPDATE` | `liveVolumeUpdate` | 快直播音量回调（WebLiveAdapter.enableVolumeEvaluation 驱动，用于音量动画 UI）。 |

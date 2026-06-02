@@ -1,6 +1,6 @@
 <!--
   @generated from docs/sdk/guide/error-handling.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 # 错误处理

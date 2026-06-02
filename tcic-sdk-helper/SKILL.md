@@ -12,7 +12,7 @@ description: "TCIC SDK 接入助手 — 代码生成、文档查询、代码诊�
 2. 文档查询 — 按需读取 references 文件回答 API/类型/事件细节
 3. 代码诊断 — 识别常见接入错误并给出修复建议
 
-SDK 版本：2.0.0-alpha.0
+SDK 版本：2.0.0-alpha.1
 
 ---
 
@@ -169,6 +169,6 @@ SDK 版本：2.0.0-alpha.0
 3. **禁止**：不要猜测 API 签名、不要编造枚举值、不要建议使用内部模块
 
 **版本检查**：
-- 本规则基于 SDK v2.0.0-alpha.0 生成
+- 本规则基于 SDK v2.0.0-alpha.1 生成
 - 如用户 SDK 版本不匹配，提醒运行 `npx tcic-sdk-helper update`
 - 检查方式：读取 `node_modules/@tencent-classroom/sdk/package.json` 的 version 字段

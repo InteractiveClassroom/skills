@@ -1,6 +1,6 @@
 <!--
   @generated from docs/sdk/guide/quick-start.md
-  @sdk-version 2.0.0-alpha.0
+  @sdk-version 2.0.0-alpha.1
   Do not edit manually. Run "pnpm --filter @tencent-classroom/sdk-helper build" to regenerate.
 -->
 
@@ -12,7 +12,7 @@
 - [基本使用流程](#基本使用流程)
 - [完整最小示例](#完整最小示例)
 - [进阶：进房阶段详解（JoinProgress）](#进阶进房阶段详解joinprogress)
-- [进阶：浏览器兼容性检测](#进阶浏览器兼容性检测)
+- [进阶：运行环境检测](#进阶运行环境检测)
 - [进阶：状态订阅与事件监听](#进阶状态订阅与事件监听)
 - [进阶：各角色使用流程](#进阶各角色使用流程)
 - [进阶：平台检测](#进阶平台检测)
@@ -31,23 +31,48 @@
 
 ## 安装
 
+### NPM（推荐）
+
 ```bash
 pnpm add @tencent-classroom/sdk
 # 或
 npm install @tencent-classroom/sdk
 ```
 
+### CDN / Script 标签引入
+
+适用于不使用构建工具的项目，将 `{VERSION}` 替换为实际版本号（如 `2.0.0`）：
+
+```html
+<script src="https://unpkg.com/@tencent-classroom/sdk@{VERSION}/dist/umd/tencent-classroom-sdk.js"></script>
+<script>
+  const { TencentClassroom, TEvent, StreamType } = TencentClassroomSDK;
+  // 其余用法与 NPM 方式完全相同
+</script>
+```
+
+unpkg 是社区公共 CDN，加载速度受网络环境影响，**不建议在生产环境直接使用**。
+
+推荐操作：
+1. 下载 UMD 产物：`https://unpkg.com/@tencent-classroom/sdk@{VERSION}/dist/umd/tencent-classroom-sdk.js`
+2. 将文件上传至你自己的 CDN 或静态资源服务
+3. 在页面中引用自有 CDN 地址
+
+这样可以获得更稳定的加载速度，并且完全不依赖第三方服务的可用性。
+
 ## 课堂生命周期概览
 
-```
-① new TencentClassroom()  →  ② .init()  →  ③ .joinClass()  →  ④ 课堂互动阶段
-                                                                      │
-⑧ .destroy()  ←  ⑦ .leaveClass()  ←  ⑥ .endClass()  ←  ⑤ .startClass()
-```
+```mermaid
+flowchart TD
+    A["① new TencentClassroom()"] --> B["② .init()"]
+    B --> C["③ .joinClass()"]
+    C --> D{"④ 课堂互动阶段"}
+    D --> G["⑤ .leaveClass()"]
+    G --> H["⑥ .destroy()"]
 
-**课堂状态流转**：`notStarted` → `started`（老师调用 startClass）→ `ended`（老师调用 endClass）→ `expired`（超过有效期）
-
----
+    S1["老师调用 .startClass()"] -.-> D
+    D -.-> S2["老师调用 .endClass()"]
+```
 
 ## 基本使用流程
 
@@ -206,16 +231,34 @@ classroom.state.joinProgress$.subscribe((progress) => {
 | InitBoard | `initBoard` | 初始化白板 |
 | InitPermission | `initPermission` | 拉取权限列表 |
 | FetchingHistory | `fetchingHistory` | 拉取历史消息 |
-| Completed | `completed` | 进房完成 ✅ |
+| Completed | `completed` | 进房完成 |
 
-## 进阶：浏览器兼容性检测
+## 进阶：运行环境检测
+
+`checkEnvironment()` 一次性校验课堂运行所需的全部核心能力。建议在 `init()` 之后、`joinClass()` 之前调用。
 
 ```typescript
-const rtcCheck = await classroom.isRtcSupported();
-if (rtcCheck.ok && !rtcCheck.data.isSupported) {
-  alert('当前浏览器不支持音视频，请使用 Chrome 85+ 或 Edge 86+');
+const env = await classroom.checkEnvironment();
+if (!env.ok) {
+  alert(env.message);
   return;
 }
+if (!env.data.isSupported) {
+  // 根据失败原因给出更精确的提示
+  if (env.data.reasons?.includes('InsecureContext')) {
+    alert('请使用 HTTPS 访问本页面');
+  } else if (env.data.reasons?.includes('WebRTCUnsupported')) {
+    alert('当前浏览器不支持音视频，请使用 Chrome 85+ 或 Edge 86+');
+  } else if (env.data.reasons?.includes('NoMediaDevices')) {
+    alert('当前环境缺少 mediaDevices 能力，无法采集音视频');
+  } else {
+    alert('当前环境不支持课堂运行');
+  }
+  return;
+}
+
+// env.data.checks 给出分项结果，便于排障
+// { browser: true, secureContext: true, mediaDevices: true, webrtc: true }
 ```
 
 ## 进阶：状态订阅与事件监听
@@ -266,33 +309,36 @@ try {
 
 ### 老师（Teacher）
 
-```
-1. joinClass({ role: 'teacher' })
-2. startCamera() + startMicrophone()          ← 自动上台
-3. startClass()                                ← 开始上课
-4. 课中管理：setSilenceMode / muteAudioAll / muteVideoAll / setLayout
-5. 成员管理：memberAction / approveHandUp / startStageLoop
-6. endClass() → leaveClass() → destroy()
+```mermaid
+flowchart TD
+    A["joinClass()<br/>加入课堂"] --> B["startCamera() + startMicrophone()<br/>自动上台，开启音视频"]
+    B --> C["startClass()<br/>开始上课"]
+    C --> D["课中管理"]
+    D --> D1["setSilenceMode / muteAudioAll<br/>全员管理等操作"]
+    D --> D2["memberAction / approveHandUp<br/>成员管理/上下台"]
+    D --> E["endClass()<br/>结束上课"]
+    E --> F["leaveClass() → destroy()<br/>离房并释放资源"]
 ```
 
 ### 学生（Student）
 
-```
-1. joinClass({ role: 'student' })
-2. 等待开课：state.classStatus$.subscribe()
-3. 观看远端流：bindRemoteView(teacherId, dom, StreamType.Camera)
-4. 举手连麦：handUp() → 等待老师同意
-5. 上台后：state.stageStatus$ 变为 'active'，SDK 自动切换 RTC anchor
-6. 开启音视频：startCamera() + startMicrophone()
-7. 监听下课：on(TEvent.CLASS_END, () => { /* 课后评价 */ })
-8. leaveClass() → destroy()
+```mermaid
+flowchart TD
+    A["joinClass()<br/>加入课堂"] --> B["classStatus$.subscribe()<br/>等待老师开课"]
+    B --> C["bindRemoteView(teacherId, dom)<br/>观看远端流"]
+    C --> D["handUp()<br/>举手连麦"]
+    D -->|"老师同意"| E["stageStatus$ = 'active'<br/>上台成功"]
+    E --> F["startCamera() + startMicrophone()<br/>开启音视频"]
+    F --> G["课堂互动中"]
+    G --> H["on(TEvent.CLASS_END)<br/>监听下课"]
+    H --> I["leaveClass() → destroy()<br/>离房并释放资源"]
 ```
 
 ### 助教（Assistant）
 
 - 与老师拥有**相同的管理权限**
 - 进房后**默认在台上**，可直接开启音视频
-- **不触发自动上台**（avAutoStage = false）
+- 不建议默认调用 startCamera() + startMicrophone() 开启音视频
 - 可执行所有成员管理操作（踢人、邀请上台等）
 
 ### 巡课（Supervisor）
